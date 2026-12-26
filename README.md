@@ -1,7 +1,15 @@
 1oom-web
 ========
 
-**[Play in your browser](https://ai-pavel.github.io/1oom-web/)** · [Site](https://ai-pavel.github.io/1oom-web/) · [Web build notes](web/README.md)
+<p align="center">
+  <strong><a href="https://ai-pavel.github.io/1oom-web/">Play in your browser</a></strong> ·
+  <a href="https://ai-pavel.github.io/1oom-web/">Site</a> ·
+  <a href="web/README.md">Web build notes</a>
+</p>
+
+<p align="center">
+  <a href="https://ai-pavel.github.io/1oom-web/"><img src="assets/social-preview.png" alt="1oom-web: Master of Orion (1993) in your browser" width="800"></a>
+</p>
 
 1oom-web is a fork of [1oom](https://github.com/1oom-fork/1oom) that runs in the browser:
 the 1993 UI with the SDL2 backend, compiled to WebAssembly with Emscripten.
