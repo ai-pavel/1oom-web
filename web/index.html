@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1oom-web</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #ccc;
+    font: 15px/1.5 system-ui, sans-serif; }
+  #screen { display: none; position: fixed; inset: 0; align-items: center;
+    justify-content: center; }
+  #canvas { display: block; image-rendering: pixelated; outline: none; }
+  /* fit: the largest 4:3 box in the window; stretch: the whole window */
+  #screen.fit #canvas { width: min(100vw, calc(100vh * 4 / 3));
+    height: min(100vh, calc(100vw * 3 / 4)); }
+  #screen.stretch #canvas { width: 100vw; height: 100vh; }
+  /* fixed sizes: a frame around the canvas (not on it, so the canvas size
+     SDL reads stays exactly the preset) */
+  #screen.framed { background: radial-gradient(ellipse at center, #1b1f2a 0%, #07080b 75%); }
+  #screen.framed .frame { padding: 10px; border-radius: 10px;
+    background: linear-gradient(#2c313d, #171a21); border: 1px solid #3d4352;
+    box-shadow: 0 0 0 1px #000, 0 18px 60px rgba(0, 0, 0, .85); }
+  #screen.framed .frame-inner { border: 1px solid #000; line-height: 0; }
+
+  #setup { max-width: 36em; margin: 8vh auto; padding: 0 1em; }
+  h1 { color: #fff; font-weight: 600; margin: 0 0 .2em; }
+  .sub { color: #888; margin: 0 0 1.5em; }
+  button, label.btn { display: inline-block; font: inherit; color: #000;
+    background: #9cf; border: 0; border-radius: 4px; padding: .5em 1.2em;
+    cursor: pointer; margin: .3em .5em .3em 0; }
+  button.secondary, label.btn.secondary { background: #333; color: #ccc; }
+  button:disabled { opacity: .5; cursor: default; }
+  input[type=file] { display: none; }
+  #drop { border: 1px dashed #444; border-radius: 6px; padding: .8em 1em;
+    margin: .8em 0; color: #888; text-align: center; }
+  #drop.over { border-color: #9cf; color: #9cf; background: #0b1520; }
+  #status { min-height: 1.5em; color: #fc6; }
+  details { margin: 1.2em 0; border: 1px solid #2a2a2a; border-radius: 6px;
+    padding: .2em .9em; }
+  details[open] { padding-bottom: .8em; }
+  summary { cursor: pointer; color: #aaa; padding: .4em 0; }
+  .opt { display: flex; align-items: center; gap: .8em; margin-top: .4em; }
+  .opt label { min-width: 7em; color: #aaa; }
+  .opt + .hint + .opt { margin-top: .9em; }
+  input[type=checkbox] { width: 1.1em; height: 1.1em; accent-color: #9cf; }
+  select { font: inherit; background: #1a1a1a; color: #ddd;
+    border: 1px solid #444; border-radius: 4px; padding: .25em .4em; }
+  .hint { color: #777; font-size: 13px; margin: .4em 0 0; }
+  .hidden { display: none !important; }
+  code { color: #9cf; }
+  a { color: #9cf; }
+</style>
+</head>
+<body>
+<div id="setup">
+  <h1>🪐 1oom-web</h1>
+  <p class="sub">The <a href="https://github.com/1oom-fork/1oom">1oom</a> engine for
+    Master of Orion (1993), running in your browser.</p>
+
+  <div id="need-files" class="hidden">
+    <p>You need the data files (<code>*.LBX</code>) from your own copy of
+      Master of Orion v1.3. They stay in this browser and are never uploaded.</p>
+    <label class="btn" for="pick-dir">Choose game folder…</label>
+    <label class="btn secondary" for="pick-files">Select ZIP or LBX files…</label>
+    <input type="file" id="pick-dir" webkitdirectory multiple>
+    <input type="file" id="pick-files" accept=".zip,.lbx,.ZIP,.LBX" multiple>
+    <div id="drop">…or drop a ZIP archive or LBX files here</div>
+  </div>
+
+  <div id="have-files" class="hidden">
+    <p id="files-info"></p>
+    <button id="play">Play</button>
+    <button id="forget" class="secondary">Forget game files</button>
+  </div>
+
+  <p id="status">Loading…</p>
+
+  <details id="advanced">
+    <summary>Advanced options</summary>
+    <div class="opt">
+      <label for="display">Display</label>
+      <select id="display"></select>
+    </div>
+    <p class="hint">“Fit to window” fills the browser window (not real
+      fullscreen) and keeps the 4:3 picture; “Stretch to window” fills it
+      completely. Fixed sizes are shown in a frame; sizes larger than this
+      window are disabled.</p>
+    <div class="opt">
+      <label for="uiscale">UI scale</label>
+      <select id="uiscale"></select>
+    </div>
+    <p class="hint">The game renders at 320×200 times this factor.</p>
+    <div class="opt">
+      <label for="skipintro">Skip intro</label>
+      <input type="checkbox" id="skipintro">
+    </div>
+  </details>
+
+  <p class="sub">Music uses the TimGM6mb soundfont by Tim Brechbill (GPL-2.0).<br>
+    Saves and settings are kept in this browser.</p>
+</div>
+
+<div id="screen"><div class="frame"><div class="frame-inner">
+  <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+</div></div></div>
+
+<script>
+const ROOT = '/moo', DATA = ROOT + '/data', USER = ROOT + '/user';
+const REQUIRED = ['STARMAP.LBX', 'V11.LBX', 'FONTS.LBX'];
+const $ = (id) => document.getElementById(id);
+const status = (t) => { $('status').textContent = t; };
+// General MIDI soundfont for the music; the game picks it up from /sf when
+// it starts the next tune, so the download does not hold up the start.
+const soundfont = fetch('TimGM6mb.sf2')
+  .then((r) => r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status)))
+  .catch((e) => { console.warn('no music: soundfont download failed:', e); return null; });
+
+/* ---- launcher options --------------------------------------------------- */
+
+const DISPLAY_KEY = '1oom-web.display';
+const UISCALE_KEY = '1oom-web.uiscale', SKIPINTRO_KEY = '1oom-web.skipintro';
+const UI_SCALE_MAX = 6;  /* UI_SCALE_MAX in src/ui/classic/uidefs.h */
+
+function loadGameOptions() {
+  const sel = $('uiscale');
+  for (let i = 1; i <= UI_SCALE_MAX; i++) {
+    sel.add(new Option(i === 1 ? '1× (original)' : `${i}×`, String(i)));
+  }
+  sel.value = localStorage.getItem(UISCALE_KEY) || '1';
+  $('skipintro').checked = localStorage.getItem(SKIPINTRO_KEY) === '1';
+}
+
+function gameOptionArgs() {
+  localStorage.setItem(UISCALE_KEY, $('uiscale').value);
+  localStorage.setItem(SKIPINTRO_KEY, $('skipintro').checked ? '1' : '0');
+  return ['-uiscale', $('uiscale').value,
+    $('skipintro').checked ? '-skipintro' : '-noskipintro'];
+}
+const PRESETS = [[320, 240], [640, 480], [960, 720], [1280, 960], [1600, 1200], [1920, 1440]];
+const FRAME = 2 * (10 + 1 + 1) + 16;  /* frame padding, borders and a margin */
+
+function fillDisplayOptions() {
+  const sel = $('display');
+  const want = sel.value || localStorage.getItem(DISPLAY_KEY) || 'fit';
+  sel.innerHTML = '';
+  sel.add(new Option('Fit to window (4:3)', 'fit'));
+  sel.add(new Option('Stretch to window', 'stretch'));
+  for (const [w, h] of PRESETS) {
+    const fits = w + FRAME <= innerWidth && h + FRAME <= innerHeight;
+    const o = new Option(`${w} × ${h}` + (fits ? '' : ' (too large)'), `${w}x${h}`);
+    o.disabled = !fits;
+    sel.add(o);
+  }
+  const o = [...sel.options].find((x) => x.value === want && !x.disabled);
+  sel.value = o ? want : 'fit';
+}
+
+function applyDisplay() {
+  const mode = $('display').value;
+  const screen = $('screen'), c = $('canvas');
+  let w, h;
+  if (mode === 'fit' || mode === 'stretch') {
+    screen.className = mode;
+    c.style.width = c.style.height = '';
+    w = mode === 'fit' ? Math.min(innerWidth, Math.floor(innerHeight * 4 / 3)) : innerWidth;
+    h = mode === 'fit' ? Math.min(innerHeight, Math.floor(innerWidth * 3 / 4)) : innerHeight;
+  } else {
+    [w, h] = mode.split('x').map(Number);
+    screen.className = 'framed';
+    c.style.width = w + 'px';
+    c.style.height = h + 'px';
+  }
+  return ['-winw', String(w), '-winh', String(h)];
+}
+
+/* ---- game files --------------------------------------------------------- */
+
+function sync(populate) {
+  return new Promise((ok, fail) => FS.syncfs(populate, (e) => e ? fail(e) : ok()));
+}
+
+function lbxList() {
+  try { return FS.readdir(DATA).filter((n) => n.endsWith('.LBX')); }
+  catch (e) { return []; }
+}
+
+function refresh() {
+  const have = lbxList();
+  const missing = REQUIRED.filter((n) => !have.includes(n));
+  const ok = missing.length === 0;
+  $('need-files').classList.toggle('hidden', ok);
+  $('have-files').classList.toggle('hidden', !ok);
+  if (ok) {
+    $('files-info').textContent = have.length + ' LBX files found.';
+    status('');
+  } else if (have.length) {
+    status('Missing: ' + missing.join(', ') + ' (is your copy updated to v1.3?)');
+  } else {
+    status('');
+  }
+}
+
+/* Minimal ZIP reader: stored and deflated entries, via DecompressionStream. */
+async function* zipEntries(file) {
+  const buf = await file.arrayBuffer();
+  const v = new DataView(buf);
+  let eocd = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) {
+    if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error(`${file.name} is not a ZIP archive`);
+  const count = v.getUint16(eocd + 10, true);
+  let p = v.getUint32(eocd + 16, true);
+  const dec = new TextDecoder();
+  for (let n = 0; n < count; n++) {
+    if (v.getUint32(p, true) !== 0x02014b50) throw new Error(`${file.name}: broken ZIP directory`);
+    const flags = v.getUint16(p + 8, true), method = v.getUint16(p + 10, true);
+    const csize = v.getUint32(p + 20, true);
+    const nlen = v.getUint16(p + 28, true), xlen = v.getUint16(p + 30, true);
+    const clen = v.getUint16(p + 32, true), local = v.getUint32(p + 42, true);
+    const name = dec.decode(new Uint8Array(buf, p + 46, nlen));
+    p += 46 + nlen + xlen + clen;
+    yield {
+      name, encrypted: !!(flags & 1), method,
+      async data() {
+        const start = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+        const raw = new Uint8Array(buf, start, csize);
+        if (method === 0) return raw.slice();
+        if (method !== 8) throw new Error(`${name}: unsupported compression method ${method}`);
+        const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        return new Uint8Array(await new Response(stream).arrayBuffer());
+      },
+    };
+  }
+}
+
+const baseName = (path) => path.split(/[\\/]/).pop();
+const isLbx = (path) => /\.lbx$/i.test(path) && !/(^|\/)__MACOSX\//.test(path);
+
+async function importFiles(list) {
+  const out = new Map();  /* LBX name -> data; first one wins */
+  try {
+    for (const f of list) {
+      if (/\.zip$/i.test(f.name)) {
+        status(`Unpacking ${f.name}…`);
+        for await (const e of zipEntries(f)) {
+          if (!isLbx(e.name)) continue;
+          if (e.encrypted) throw new Error(`${e.name} in ${f.name} is encrypted`);
+          const key = baseName(e.name).toUpperCase();
+          if (!out.has(key)) out.set(key, await e.data());
+        }
+      } else if (isLbx(f.name)) {
+        const key = f.name.toUpperCase();
+        if (!out.has(key)) out.set(key, new Uint8Array(await f.arrayBuffer()));
+      }
+    }
+  } catch (e) {
+    console.error(e);
+    status(e.message);
+    return;
+  }
+  if (!out.size) { status('No .LBX files in the selection.'); return; }
+  status(`Copying ${out.size} files…`);
+  for (const [name, data] of out) FS.writeFile(DATA + '/' + name, data);
+  await sync(false);
+  refresh();
+}
+
+async function forget() {
+  for (const n of FS.readdir(DATA)) {
+    if (n !== '.' && n !== '..') FS.unlink(DATA + '/' + n);
+  }
+  await sync(false);
+  refresh();
+}
+
+/* ---- start -------------------------------------------------------------- */
+
+function play() {
+  localStorage.setItem(DISPLAY_KEY, $('display').value);
+  const size = applyDisplay();
+  const opts = gameOptionArgs();
+  $('setup').classList.add('hidden');
+  $('screen').style.display = 'flex';
+  $('canvas').focus();
+  // persist saves and settings while the game runs
+  let busy = false;
+  const persist = () => {
+    if (busy) return;
+    busy = true;
+    sync(false).catch(console.error).finally(() => { busy = false; });
+  };
+  setInterval(persist, 5000);
+  document.addEventListener('visibilitychange', persist);
+  // extra command line options for debugging: index.html?arg=-nomusic&arg=-fs
+  const extra = new URLSearchParams(location.search).getAll('arg');
+  Module.callMain(['-data', DATA, '-user', USER, '-nosfxinitpar', '-nograbmouse',
+    ...size, ...opts, ...extra]);
+}
+
+var Module = {
+  canvas: $('canvas'),
+  print: (t) => console.log(t),
+  printErr: (t) => console.warn(t),
+  onRuntimeInitialized: async () => {
+    FS.mkdir(ROOT);
+    FS.mount(IDBFS, {}, ROOT);
+    try { await sync(true); } catch (e) { console.error(e); }
+    for (const d of [DATA, USER]) {
+      try { FS.mkdir(d); } catch (e) { /* exists */ }
+    }
+    refresh();
+    FS.mkdir('/sf');
+    soundfont.then((buf) => {
+      if (buf) FS.writeFile('/sf/default.sf2', new Uint8Array(buf));
+    });
+  },
+  onExit: () => {
+    sync(false).finally(() => location.reload());
+  },
+};
+
+fillDisplayOptions();
+loadGameOptions();
+addEventListener('resize', () => {
+  if ($('screen').style.display !== 'flex') fillDisplayOptions();
+});
+$('pick-dir').onchange = (e) => importFiles(e.target.files);
+$('pick-files').onchange = (e) => importFiles(e.target.files);
+const drop = $('drop');
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = (e) => {
+  e.preventDefault();
+  drop.classList.remove('over');
+  importFiles(e.dataTransfer.files);
+};
+$('play').onclick = play;
+$('forget').onclick = forget;
+</script>
+<script src="1oom.js"></script>
+</body>
+</html>

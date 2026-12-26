@@ -18,3 +18,4 @@ localtest/
 *.lbx
 1oom-*.tar*
 1oom-*.zip
+web/node_modules/

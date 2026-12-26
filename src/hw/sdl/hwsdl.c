@@ -23,6 +23,7 @@ static bool hw_kbd_check_hotkey(SDL1or2Key key, SDL1or2Mod smod, char c)
             }
             return true;
         }
+#ifndef FEATURE_WEB_LAUNCHER /* the web launcher sizes the window */
     } else if ((smod & KMOD_ALT) && (!(smod & KMOD_CTRL))) {
         if (key == SDLK_RETURN) {
             if (!hw_video_toggle_fullscreen()) {
@@ -35,6 +36,7 @@ static bool hw_kbd_check_hotkey(SDL1or2Key key, SDL1or2Mod smod, char c)
         } else if (key == SDLK_RIGHTBRACKET) {
             hw_video_enlarge();
         }
+#endif
     }
     return false;
 }

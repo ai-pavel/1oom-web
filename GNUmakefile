@@ -1,0 +1,71 @@
+# 1oom-web: commands for the browser build.
+#
+# GNU make reads this file before Makefile, which ./configure generates for
+# the native autotools build. Native targets stay reachable as "make native"
+# and "make native-<target>" (e.g. make native-install). They pass
+# MAKE="make -f Makefile" so that automake's own recursive calls in this
+# directory do not land back here.
+
+PORT     ?= 8765
+GAME_DIR ?=
+SHOTS    ?=
+JOBS     ?= $(shell sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)
+
+include web/web.mk
+
+.DEFAULT_GOAL := build
+.PHONY: help build rebuild serve run test dist clean native native-%
+
+help:
+	@echo "1oom-web, the browser build (needs emcc: brew install emscripten)"
+	@echo ""
+	@echo "  make            build into $(DIST)/"
+	@echo "  make serve      serve $(DIST)/ on http://127.0.0.1:$(PORT)/"
+	@echo "  make run        build, serve and open the browser"
+	@echo "  make test       browser smoke test (GAME_DIR=<dir with *.LBX>)"
+	@echo "  make dist       zip the build into $(BUILD)/1oom-web.zip"
+	@echo "  make rebuild    clean build"
+	@echo "  make clean      remove $(BUILD)/"
+	@echo "  make native     native autotools build (after ./configure)"
+	@echo ""
+	@echo "Variables: OPT=$(OPT) PORT=$(PORT) JOBS=$(JOBS) GAME_DIR= SHOTS=<screenshot dir>"
+
+build:
+	@$(MAKE) --no-print-directory -j$(JOBS) web-build
+	@echo "built: $(DIST)/ ($$(du -sh $(DIST) | cut -f1))"
+
+rebuild: clean
+	@$(MAKE) --no-print-directory build
+
+serve: build
+	@echo "serving http://127.0.0.1:$(PORT)/  (Ctrl-C to stop)"
+	@python3 -m http.server --bind 127.0.0.1 --directory $(DIST) $(PORT)
+
+run: build
+	@(sleep 1; open "http://127.0.0.1:$(PORT)/" 2>/dev/null || xdg-open "http://127.0.0.1:$(PORT)/") &
+	@echo "serving http://127.0.0.1:$(PORT)/  (Ctrl-C to stop)"
+	@python3 -m http.server --bind 127.0.0.1 --directory $(DIST) $(PORT)
+
+web/node_modules: web/package.json
+	cd web && npm install --no-audit --no-fund
+	@touch $@
+
+test: build web/node_modules
+	@test -n "$(GAME_DIR)" || { echo "set GAME_DIR to a folder with MOO1 v1.3 *.LBX files"; exit 2; }
+	node web/test/smoke.mjs $(DIST) "$(GAME_DIR)" $(SHOTS)
+
+dist: build
+	@rm -f $(BUILD)/1oom-web.zip
+	cd $(DIST) && zip -q -r ../1oom-web.zip .
+	@echo "packed: $(BUILD)/1oom-web.zip"
+
+clean:
+	rm -rf $(BUILD)
+
+native:
+	@test -f Makefile || { echo "run ./configure first (see COMPILING)"; exit 1; }
+	@$(MAKE) -f Makefile MAKE='$(MAKE) -f Makefile'
+
+native-%:
+	@test -f Makefile || { echo "run ./configure first (see COMPILING)"; exit 1; }
+	@$(MAKE) -f Makefile MAKE='$(MAKE) -f Makefile' $*

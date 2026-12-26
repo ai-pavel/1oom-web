@@ -1,0 +1,9 @@
+{
+  "name": "1oom-web-tests",
+  "private": true,
+  "description": "Browser smoke test for the 1oom web build",
+  "type": "module",
+  "devDependencies": {
+    "playwright-core": "^1.49.0"
+  }
+}

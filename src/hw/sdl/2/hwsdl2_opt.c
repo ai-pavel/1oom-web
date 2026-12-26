@@ -110,8 +110,10 @@ const struct cmdline_options_s hw_cmdline_options_extra[] = {
 
 void hw_opt_menu_make_page_video(void)
 {
+#ifndef FEATURE_WEB_LAUNCHER /* the web launcher sizes the window */
     menu_make_bool_func(menu_allocate_item(), "Borderless", &hw_opt_borderless, hw_video_toggle_borderless, MOO_KEY_o);
     menu_make_bool_func(menu_allocate_item(), "Fullscreen", &hw_opt_fullscreen, hw_video_toggle_fullscreen, MOO_KEY_f);
+#endif
     menu_make_bool_func(menu_allocate_item(), "Aspect ratio correction", &hw_opt_aspect_ratio_correct, hw_video_toggle_aspect, MOO_KEY_a);
     #if SDL_VERSION_ATLEAST(2, 0, 18)
         menu_make_bool_func(menu_allocate_item(), "V-sync", &hw_opt_vsync, hw_video_toggle_vsync, MOO_KEY_v);

@@ -429,7 +429,9 @@ static void main_menu_make_options_sound_page(struct main_menu_data_s *d)
 static void main_menu_make_options_video_page(struct main_menu_data_s *d)
 {
     d->set_item_dimensions = mm_options_set_item_dimensions;
+#ifndef FEATURE_WEB_LAUNCHER /* set in the web launcher */
     menu_make_int(menu_item_force_restart(menu_allocate_item()), "UI scale", &ui_scale_hint, 1, UI_SCALE_MAX, MOO_KEY_s);
+#endif
     hw_opt_menu_make_page_video();
     menu_make_back(menu_allocate_item());
 }
@@ -459,7 +461,9 @@ static void main_menu_make_options_addons_message_filter_page(struct main_menu_d
 static void main_menu_make_options_misc_page(struct main_menu_data_s *d)
 {
     d->set_item_dimensions = mm_options_set_item_dimensions;
+#ifndef FEATURE_WEB_LAUNCHER /* set in the web launcher */
     menu_make_bool(menu_allocate_item(), "Skip Intro", &game_opt_skip_intro_always, MOO_KEY_i);
+#endif
     menu_make_bool(menu_allocate_item(), "Skip Random News", &game_opt_skip_random_news, MOO_KEY_n);
     menu_make_bool(menu_allocate_item(), "Skip Copy Protection", &ui_copyprotection_disabled, MOO_KEY_p);
     menu_make_bool(menu_allocate_item(), "News Orion Colonized", &game_num_news_orion, MOO_KEY_o);
