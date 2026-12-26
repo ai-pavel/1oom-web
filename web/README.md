@@ -30,7 +30,9 @@ that `./configure` generates; the build rules are in `web/web.mk`.
 
 `site/` holds the landing page for GitHub Pages (screenshots, downloads).
 `make site` puts it together with the game, which goes under `play/`, into
-`build-web/site/`; `make site-serve` serves it locally.
+`build-web/site/`; `make site-serve` serves it locally. Its Changelog
+section is filled in from the released versions in `CHANGELOG.md` by
+`web/changelog.py`.
 `.github/workflows/pages.yml` builds and publishes it on every push to
 `master` (Emscripten 7.0.5 via emsdk).
 

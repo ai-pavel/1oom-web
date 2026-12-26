@@ -6,6 +6,8 @@ in [CHANGES](CHANGES).
 
 ## [Unreleased]
 
+## [v1.11.9-web.2] - 2026-12-26
+
 ### Added
 
 - Starmap zoom option in the launcher (Advanced options): off, or up to 2×,
@@ -45,5 +47,6 @@ First release, built on 1oom v1.11.9.
   Borderless and Fullscreen, and the Alt+Enter, Alt+[ and Alt+] window
   hotkeys.
 
-[Unreleased]: https://github.com/ai-pavel/1oom-web/compare/v1.11.9-web.1...master
+[Unreleased]: https://github.com/ai-pavel/1oom-web/compare/v1.11.9-web.2...master
+[v1.11.9-web.2]: https://github.com/ai-pavel/1oom-web/compare/v1.11.9-web.1...v1.11.9-web.2
 [v1.11.9-web.1]: https://github.com/ai-pavel/1oom-web/tree/v1.11.9-web.1
