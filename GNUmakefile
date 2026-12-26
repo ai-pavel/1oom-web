@@ -14,7 +14,7 @@ JOBS     ?= $(shell sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4
 include web/web.mk
 
 .DEFAULT_GOAL := build
-.PHONY: help build rebuild serve run test dist clean native native-%
+.PHONY: help build rebuild serve run test dist site site-serve clean native native-%
 
 help:
 	@echo "1oom-web, the browser build (needs emcc: brew install emscripten)"
@@ -24,6 +24,8 @@ help:
 	@echo "  make run        build, serve and open the browser"
 	@echo "  make test       browser smoke test (GAME_DIR=<dir with *.LBX>)"
 	@echo "  make dist       zip the build into $(BUILD)/1oom-web.zip"
+	@echo "  make site       the GitHub Pages site into $(BUILD)/site/ (game in play/)"
+	@echo "  make site-serve build the site and serve it on http://127.0.0.1:$(PORT)/"
 	@echo "  make rebuild    clean build"
 	@echo "  make clean      remove $(BUILD)/"
 	@echo "  make native     native autotools build (after ./configure)"
@@ -58,6 +60,20 @@ dist: build
 	@rm -f $(BUILD)/1oom-web.zip
 	cd $(DIST) && zip -q -r ../1oom-web.zip .
 	@echo "packed: $(BUILD)/1oom-web.zip"
+
+# The GitHub Pages site: the landing page from site/, the game under play/.
+SITE := $(BUILD)/site
+
+site: build
+	@rm -rf $(SITE)
+	@mkdir -p $(SITE)/play
+	cp -R site/. $(SITE)/
+	cp -R $(DIST)/. $(SITE)/play/
+	@echo "site: $(SITE)/ ($$(du -sh $(SITE) | cut -f1))"
+
+site-serve: site
+	@echo "serving http://127.0.0.1:$(PORT)/  (Ctrl-C to stop)"
+	@python3 -m http.server --bind 127.0.0.1 --directory $(SITE) $(PORT)
 
 clean:
 	rm -rf $(BUILD)

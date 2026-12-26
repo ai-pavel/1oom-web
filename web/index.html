@@ -49,10 +49,14 @@
   .hidden { display: none !important; }
   code { color: #9cf; }
   a { color: #9cf; }
+  #home { display: inline-block; margin-bottom: 1em; color: #888;
+    text-decoration: none; font-size: 14px; }
+  #home:hover { color: #9cf; }
 </style>
 </head>
 <body>
 <div id="setup">
+  <a id="home" class="hidden" href="../">&larr; 1oom-web home</a>
   <h1>🪐 1oom-web</h1>
   <p class="sub">The <a href="https://github.com/1oom-fork/1oom">1oom</a> engine for
     Master of Orion (1993), running in your browser.</p>
@@ -322,6 +326,8 @@ var Module = {
 
 fillDisplayOptions();
 loadGameOptions();
+// on the site the game lives in play/, under the landing page
+if (/\/play\/(index\.html)?$/.test(location.pathname)) $('home').classList.remove('hidden');
 addEventListener('resize', () => {
   if ($('screen').style.display !== 'flex') fillDisplayOptions();
 });

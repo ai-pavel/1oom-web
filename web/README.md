@@ -19,11 +19,20 @@ Then choose the folder holding your Master of Orion v1.3 `*.LBX` files.
 | `make run` | `serve` and open the browser |
 | `make test GAME_DIR=<LBX dir>` | headless Chrome smoke test: new game, six turns, saves survive a reload (`SHOTS=<dir>` keeps screenshots) |
 | `make dist` | zip the build into `build-web/1oom-web.zip` |
+| `make site` / `make site-serve` | the GitHub Pages site into `build-web/site/` / and serve it |
 | `make rebuild` / `make clean` | clean build / remove `build-web/` |
 | `make native`, `make native-<target>` | the autotools build, after `./configure` |
 
 The commands live in `GNUmakefile`, which GNU make reads before the `Makefile`
 that `./configure` generates; the build rules are in `web/web.mk`.
+
+## Site
+
+`site/` holds the landing page for GitHub Pages (screenshots, downloads).
+`make site` puts it together with the game, which goes under `play/`, into
+`build-web/site/`; `make site-serve` serves it locally.
+`.github/workflows/pages.yml` builds and publishes it on every push to
+`master` (Emscripten 7.0.5 via emsdk).
 
 ## How it works
 
