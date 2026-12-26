@@ -90,11 +90,6 @@
       completely. Fixed sizes are shown in a frame; sizes larger than this
       window are disabled.</p>
     <div class="opt">
-      <label for="uiscale">UI scale</label>
-      <select id="uiscale"></select>
-    </div>
-    <p class="hint">The game renders at 320×200 times this factor.</p>
-    <div class="opt">
       <label for="skipintro">Skip intro</label>
       <input type="checkbox" id="skipintro">
     </div>
@@ -122,22 +117,18 @@ const soundfont = fetch('TimGM6mb.sf2')
 /* ---- launcher options --------------------------------------------------- */
 
 const DISPLAY_KEY = '1oom-web.display';
-const UISCALE_KEY = '1oom-web.uiscale', SKIPINTRO_KEY = '1oom-web.skipintro';
-const UI_SCALE_MAX = 6;  /* UI_SCALE_MAX in src/ui/classic/uidefs.h */
+const SKIPINTRO_KEY = '1oom-web.skipintro';
 
 function loadGameOptions() {
-  const sel = $('uiscale');
-  for (let i = 1; i <= UI_SCALE_MAX; i++) {
-    sel.add(new Option(i === 1 ? '1× (original)' : `${i}×`, String(i)));
-  }
-  sel.value = localStorage.getItem(UISCALE_KEY) || '1';
+  localStorage.removeItem('1oom-web.uiscale');  /* option removed */
   $('skipintro').checked = localStorage.getItem(SKIPINTRO_KEY) === '1';
 }
 
 function gameOptionArgs() {
-  localStorage.setItem(UISCALE_KEY, $('uiscale').value);
   localStorage.setItem(SKIPINTRO_KEY, $('skipintro').checked ? '1' : '0');
-  return ['-uiscale', $('uiscale').value,
+  /* UI scale only raises the internal resolution of the 320x200 art; pin it
+     to 1 so a value saved in the game config by an older version is reset. */
+  return ['-uiscale', '1',
     $('skipintro').checked ? '-skipintro' : '-noskipintro'];
 }
 const PRESETS = [[320, 240], [640, 480], [960, 720], [1280, 960], [1600, 1200], [1920, 1440]];

@@ -20,7 +20,7 @@ them, your saves and settings in the browser. Nothing is uploaded.
 What the web version adds:
 
 - music in the browser (the game's MIDI rendered with TinySoundFont and a General MIDI soundfont)
-- a launcher with ZIP import and options: display mode (fit, stretch or fixed sizes), UI scale, skip intro
+- a launcher with ZIP import and options: display mode (fit, stretch or fixed sizes), skip intro
 - `make` targets for building, serving, testing and publishing it
 
 Building it needs Emscripten (`brew install emscripten` or emsdk):

@@ -45,8 +45,10 @@ that `./configure` generates; the build rules are in `web/web.mk`.
   fixed size from 320×240 up in a frame. The launcher sizes the canvas and
   passes the same size as `-winw`/`-winh`; the choice is kept in
   `localStorage`.
-- Advanced options also hold UI scale (`-uiscale`) and Skip intro
-  (`-skipintro`/`-noskipintro`), passed on every start. `web/config.h`
+- Advanced options also hold Skip intro (`-skipintro`/`-noskipintro`),
+  passed on every start. UI scale is always 1 (`-uiscale 1`): it only
+  raises the internal resolution the 320×200 art is drawn at, and the canvas
+  is scaled to the window anyway. `web/config.h`
   defines `FEATURE_WEB_LAUNCHER`, which leaves these out of the in-game menu,
   together with Video → Borderless/Fullscreen and the Alt+Enter, Alt+[ and
   Alt+] window hotkeys. This is the only change to `src/`; native builds do
