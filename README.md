@@ -1,4 +1,33 @@
-This version of the game is no longer in development. Check out the vanilla branch to get an idea of ​​the latest engine version.
+1oom-web
+========
+
+**[Play in your browser](https://ai-pavel.github.io/1oom-web/)** · [Site](https://ai-pavel.github.io/1oom-web/) · [Web build notes](web/README.md)
+
+1oom-web is a fork of [1oom](https://github.com/1oom-fork/1oom) that runs in the browser:
+the 1993 UI with the SDL2 backend, compiled to WebAssembly with Emscripten.
+You still need the LBX files from your own copy of Master of Orion (v1.3);
+the launcher takes your game folder, the LBX files or a ZIP of them, and keeps
+them, your saves and settings in the browser. Nothing is uploaded.
+
+What the web version adds:
+
+- music in the browser (the game's MIDI rendered with TinySoundFont and a General MIDI soundfont)
+- a launcher with ZIP import and options: display mode (fit, stretch or fixed sizes), UI scale, skip intro
+- `make` targets for building, serving, testing and publishing it
+
+Building it needs Emscripten (`brew install emscripten` or emsdk):
+
+    make            # build into build-web/dist/
+    make run        # serve it on http://127.0.0.1:8765/ and open the browser
+    make help       # all targets
+
+See [web/README.md](web/README.md) for how it works. The rest of this file is
+1oom's own documentation, which still applies to the desktop builds
+(`make native` after `./configure`, see [COMPILING](COMPILING)).
+
+Generative AI was used to write the web version. 1oom itself discourages
+AI-generated code, so these changes are not meant for upstream.
+
 
 1oom
 ====
@@ -127,5 +156,9 @@ Special thanks to Zachary Kline (BlindGuyNW) for improving the text version of t
 Thanks to those who contributed code, ideas or bug reports.
 
 Some code has been pilfered from Chocolate Doom and VICE.
+
+The web version uses [TinySoundFont](https://github.com/schellingb/TinySoundFont)
+by Bernhard Schelling (MIT) and the TimGM6mb soundfont by Tim Brechbill (GPLv2)
+for the music.
 
 The files [HACKING](HACKING) and [PHILOSOPHY](PHILOSOPHY) are based on Chocolate Doom.
