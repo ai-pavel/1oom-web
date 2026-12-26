@@ -3,6 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-17V1MVY3WV"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Consent Mode: no analytics cookies until the visitor accepts
+    // (consent.js shows the banner and stores the choice).
+    gtag('consent', 'default', {
+      ad_storage: 'denied', ad_user_data: 'denied',
+      ad_personalization: 'denied', analytics_storage: 'denied'
+    });
+    try {
+      if (localStorage.getItem('1oom-web-consent') === 'granted')
+        gtag('consent', 'update', { analytics_storage: 'granted' });
+    } catch (e) {}
+    gtag('js', new Date());
+    gtag('config', 'G-17V1MVY3WV');
+  </script>
+  <script src="consent.js" defer></script>
   <title>1oom-web: Master of Orion (1993) in your browser</title>
   <meta name="description" content="1oom-web runs 1oom, the open reimplementation of Master of Orion (1993), in your browser. Bring the data files from your own copy of the game.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🪐</text></svg>">
@@ -82,6 +101,7 @@
     <p><strong>1oom-web</strong> is a browser version of <a href="https://github.com/1oom-fork/1oom"><strong>1oom</strong></a>, the open reimplementation of Master of Orion (1993) by Kilgore Trout Mask Replicant and its contributors, compiled to WebAssembly with Emscripten. Free software under the GNU GPL v2: <a href="https://github.com/ai-pavel/1oom-web">source code</a>.</p>
     <p>Master of Orion is a trademark of its owner. You need your own copy of the game to play. This project isn't affiliated with or endorsed by the rights holders. Music is played with the TimGM6mb soundfont by Tim Brechbill (GNU GPL v2).</p>
     <p>Generative AI was used in making this project, including its code.</p>
+    <p><a href="#" data-cookie-settings>Cookie settings</a></p>
   </footer>
 
   <script>

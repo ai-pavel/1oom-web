@@ -50,7 +50,7 @@ WEB_VERSION := $(shell git describe --tags --always 2>/dev/null || echo v1.11.9)
 
 .PHONY: web-build web-stage web-check-emcc FORCE
 
-web-build: $(DIST)/1oom.js $(DIST)/index.html $(DIST)/$(SOUNDFONT)
+web-build: $(DIST)/1oom.js $(DIST)/index.html $(DIST)/consent.js $(DIST)/$(SOUNDFONT)
 
 web-check-emcc:
 	@command -v $(EMCC) >/dev/null || { \
@@ -113,6 +113,10 @@ $(DIST)/1oom.js: $(WEB_OBJS)
 	@$(EMCC) $(WEB_OBJS) -o $@ $(WEB_LDFLAGS)
 
 $(DIST)/index.html: web/index.html
+	@mkdir -p $(@D)
+	cp $< $@
+
+$(DIST)/consent.js: web/consent.js
 	@mkdir -p $(@D)
 	cp $< $@
 

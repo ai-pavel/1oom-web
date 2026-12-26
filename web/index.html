@@ -3,6 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-17V1MVY3WV"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  // Consent Mode: no analytics cookies until the visitor accepts
+  // (consent.js shows the banner and stores the choice).
+  gtag('consent', 'default', {
+    ad_storage: 'denied', ad_user_data: 'denied',
+    ad_personalization: 'denied', analytics_storage: 'denied'
+  });
+  try {
+    if (localStorage.getItem('1oom-web-consent') === 'granted')
+      gtag('consent', 'update', { analytics_storage: 'granted' });
+  } catch (e) {}
+  gtag('js', new Date());
+  gtag('config', 'G-17V1MVY3WV');
+</script>
+<script src="consent.js" defer></script>
 <title>1oom-web</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; color: #ccc;
@@ -108,7 +127,8 @@
   </details>
 
   <p class="sub">Music uses the TimGM6mb soundfont by Tim Brechbill (GPL-2.0).<br>
-    Saves and settings are kept in this browser.</p>
+    Saves and settings are kept in this browser.
+    <a href="#" data-cookie-settings>Cookie settings</a></p>
 </div>
 
 <div id="screen"><div class="frame"><div class="frame-inner">
