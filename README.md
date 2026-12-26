@@ -20,7 +20,7 @@ them, your saves and settings in the browser. Nothing is uploaded.
 What the web version adds:
 
 - music in the browser (the game's MIDI rendered with TinySoundFont and a General MIDI soundfont)
-- a launcher with ZIP import and options: display mode (fit, stretch or fixed sizes), skip intro
+- a launcher with ZIP import and options: display mode (fit, stretch or fixed sizes), starmap zoom, skip intro
 - `make` targets for building, serving, testing and publishing it
 
 Building it needs Emscripten (`brew install emscripten` or emsdk):
@@ -29,7 +29,8 @@ Building it needs Emscripten (`brew install emscripten` or emsdk):
     make run        # serve it on http://127.0.0.1:8765/ and open the browser
     make help       # all targets
 
-See [web/README.md](web/README.md) for how it works. The rest of this file is
+See [web/README.md](web/README.md) for how it works and
+[CHANGELOG.md](CHANGELOG.md) for what changed. The rest of this file is
 1oom's own documentation, which still applies to the desktop builds
 (`make native` after `./configure`, see [COMPILING](COMPILING)).
 

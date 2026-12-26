@@ -3,6 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-17V1MVY3WV"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  // Consent Mode: no analytics cookies until the visitor accepts
+  // (consent.js shows the banner and stores the choice).
+  gtag('consent', 'default', {
+    ad_storage: 'denied', ad_user_data: 'denied',
+    ad_personalization: 'denied', analytics_storage: 'denied'
+  });
+  try {
+    if (localStorage.getItem('1oom-web-consent') === 'granted')
+      gtag('consent', 'update', { analytics_storage: 'granted' });
+  } catch (e) {}
+  gtag('js', new Date());
+  gtag('config', 'G-17V1MVY3WV');
+</script>
+<script src="consent.js" defer></script>
 <title>1oom-web</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; color: #ccc;
@@ -90,13 +109,26 @@
       completely. Fixed sizes are shown in a frame; sizes larger than this
       window are disabled.</p>
     <div class="opt">
+      <label for="smzoom">Starmap zoom</label>
+      <select id="smzoom">
+        <option value="1">Off (classic)</option>
+        <option value="2">Up to 2× out</option>
+        <option value="3">Up to 3× out</option>
+        <option value="4">Up to 4× out</option>
+      </select>
+    </div>
+    <p class="hint">Scroll the mouse wheel over the starmap, or press PgUp and
+      PgDn, to see more of the galaxy at once. Each step needs 320 pixels of
+      game width, so small sizes allow fewer steps.</p>
+    <div class="opt">
       <label for="skipintro">Skip intro</label>
       <input type="checkbox" id="skipintro">
     </div>
   </details>
 
   <p class="sub">Music uses the TimGM6mb soundfont by Tim Brechbill (GPL-2.0).<br>
-    Saves and settings are kept in this browser.</p>
+    Saves and settings are kept in this browser.
+    <a href="#" data-cookie-settings>Cookie settings</a></p>
 </div>
 
 <div id="screen"><div class="frame"><div class="frame-inner">
@@ -117,18 +149,24 @@ const soundfont = fetch('TimGM6mb.sf2')
 /* ---- launcher options --------------------------------------------------- */
 
 const DISPLAY_KEY = '1oom-web.display';
-const SKIPINTRO_KEY = '1oom-web.skipintro';
+const SKIPINTRO_KEY = '1oom-web.skipintro', SMZOOM_KEY = '1oom-web.smzoom';
 
 function loadGameOptions() {
   localStorage.removeItem('1oom-web.uiscale');  /* option removed */
+  $('smzoom').value = localStorage.getItem(SMZOOM_KEY) || '3';
+  if (!$('smzoom').value) $('smzoom').value = '3';
   $('skipintro').checked = localStorage.getItem(SKIPINTRO_KEY) === '1';
 }
 
-function gameOptionArgs() {
+/* The starmap can zoom out from the UI scale down to 1 (src/ui/classic/
+   uistarmap_common.c), so the UI scale sets how far out it goes. The game is
+   drawn at 320x200 times the UI scale; cap it at the canvas width so the
+   picture is never shrunk, which would drop pixel rows and columns. */
+function gameOptionArgs(winw) {
   localStorage.setItem(SKIPINTRO_KEY, $('skipintro').checked ? '1' : '0');
-  /* UI scale only raises the internal resolution of the 320x200 art; pin it
-     to 1 so a value saved in the game config by an older version is reset. */
-  return ['-uiscale', '1',
+  localStorage.setItem(SMZOOM_KEY, $('smzoom').value);
+  const scale = Math.max(1, Math.min(Number($('smzoom').value), Math.floor(winw / 320)));
+  return ['-uiscale', String(scale),
     $('skipintro').checked ? '-skipintro' : '-noskipintro'];
 }
 const PRESETS = [[320, 240], [640, 480], [960, 720], [1280, 960], [1600, 1200], [1920, 1440]];
@@ -274,7 +312,7 @@ async function forget() {
 function play() {
   localStorage.setItem(DISPLAY_KEY, $('display').value);
   const size = applyDisplay();
-  const opts = gameOptionArgs();
+  const opts = gameOptionArgs(Number(size[1]));
   $('setup').classList.add('hidden');
   $('screen').style.display = 'flex';
   $('canvas').focus();

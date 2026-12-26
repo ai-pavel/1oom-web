@@ -668,11 +668,22 @@ void ui_starmap_draw_button_text(struct starmap_data_s *d, bool highlight)
     lbxfont_print_str_normal(263, 184, game_str_sm_next_turn, UI_SCREEN_W, ui_scale);
 }
 
+/* Keep the view inside the galaxy; when zoomed out so far that the view is
+   larger than the galaxy, center the galaxy in it. */
+static void ui_starmap_clamp_axis(int *v, int maxv, int view)
+{
+    if (maxv <= view) {
+        *v = (maxv - view) / 2;
+    } else {
+        SETRANGE(*v, 0, maxv - view);
+    }
+}
+
 static void ui_starmap_clamp_xy(const struct game_s *g, int *x, int *y)
 {
     if (!ui_sm_expanded_scroll) {
-        SETRANGE(*x, 0, g->galaxy_maxx - ((108 * ui_scale) / starmap_scale));
-        SETRANGE(*y, 0, g->galaxy_maxy - ((86 * ui_scale) / starmap_scale));
+        ui_starmap_clamp_axis(x, g->galaxy_maxx, (108 * ui_scale) / starmap_scale);
+        ui_starmap_clamp_axis(y, g->galaxy_maxy, (86 * ui_scale) / starmap_scale);
     } else {
         SETRANGE(*x, -((54 * ui_scale) / starmap_scale), g->galaxy_maxx - ((54 * ui_scale) / starmap_scale));
         SETRANGE(*y, -((43 * ui_scale) / starmap_scale), g->galaxy_maxy - ((43 * ui_scale) / starmap_scale));
@@ -709,8 +720,9 @@ static void ui_starmap_select_target(struct starmap_data_s *d, uint8_t planet_i)
 
 void ui_starmap_handle_oi_ctrl(struct starmap_data_s *d, int16_t oi)
 {
-#define XSTEP   0x1b
-#define YSTEP   0x15
+/* scroll steps and click offsets are in classic map units; scale them to the zoom */
+#define XSTEP   ((0x1b * ui_scale) / starmap_scale)
+#define YSTEP   ((0x15 * ui_scale) / starmap_scale)
     const struct game_s *g = d->g;
     bool changed = false;
     int x, y;
@@ -721,8 +733,8 @@ void ui_starmap_handle_oi_ctrl(struct starmap_data_s *d, int16_t oi)
     y = ui_data.starmap.y;
     if (oi == d->oi_scroll) {
         if (d->scrollx >= 0) {
-            x += d->scrollx - 54;
-            y += d->scrolly - 43;
+            x += ((d->scrollx - 54) * ui_scale) / starmap_scale;
+            y += ((d->scrolly - 43) * ui_scale) / starmap_scale;
             changed = true;
         } else {
             starmap_scale = d->scrollz;

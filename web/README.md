@@ -45,10 +45,13 @@ that `./configure` generates; the build rules are in `web/web.mk`.
   fixed size from 320×240 up in a frame. The launcher sizes the canvas and
   passes the same size as `-winw`/`-winh`; the choice is kept in
   `localStorage`.
-- Advanced options also hold Skip intro (`-skipintro`/`-noskipintro`),
-  passed on every start. UI scale is always 1 (`-uiscale 1`): it only
-  raises the internal resolution the 320×200 art is drawn at, and the canvas
-  is scaled to the window anyway. `web/config.h`
+- Advanced options also hold Starmap zoom and Skip intro
+  (`-skipintro`/`-noskipintro`), passed on every start. The starmap zooms
+  out (mouse wheel, PgUp/PgDn) from the UI scale down to 1, so Starmap zoom
+  is passed as `-uiscale N`, capped at the game width / 320 so the picture
+  is never shrunk. `src/ui/classic/uistarmap_common.c` centers a galaxy
+  smaller than the zoomed-out view and scales click-to-scroll and the
+  scroll keys to the zoom. `web/config.h`
   defines `FEATURE_WEB_LAUNCHER`, which leaves these out of the in-game menu,
   together with Video → Borderless/Fullscreen and the Alt+Enter, Alt+[ and
   Alt+] window hotkeys. This is the only change to `src/`; native builds do
