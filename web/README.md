@@ -58,6 +58,12 @@ section is filled in from the released versions in `CHANGELOG.md` by
   together with Video → Borderless/Fullscreen and the Alt+Enter, Alt+[ and
   Alt+] window hotkeys. This is the only change to `src/`; native builds do
   not define the flag.
+- Saves: the launcher lists them and downloads them as a ZIP (a minimal
+  stored-entry ZIP writer); import takes that ZIP or `1oom_save*.bin` files,
+  checks the `1oomSAVE` header and asks before replacing saves.
+- The launcher footer shows the build version: `git describe` (tags), the
+  same string the game shows, put into `index.html` at build time. The
+  Pages workflow fetches the full history so the tags are there.
 - The LBX files, saves and config live in IndexedDB (IDBFS mounted at `/moo`),
   synced every 5 seconds and when the tab is hidden.
 - The command line is `-data /moo/data -user /moo/user -nosfxinitpar

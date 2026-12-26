@@ -3,9 +3,9 @@
 
 usage: changelog.py CHANGELOG.md PAGE.html > OUT.html
 
-Replaces the <!-- changelog --> line in PAGE.html with one <article> per
-released version (the [Unreleased] section is left out). Understands the
-subset of Markdown that CHANGELOG.md uses: "## [version] - date" and
+Replaces the <!-- changelog --> line in PAGE.html with one <details> per
+released version, the newest open; the [Unreleased] section is left out.
+Understands the subset of Markdown that CHANGELOG.md uses: "## [version] - date" and
 "### Kind" headings, "- " list items with indented continuation lines,
 paragraphs, `code` and [text](url) links.
 """
@@ -72,13 +72,13 @@ def parse(md):
 
 
 def render(releases):
+    """One <details> per version, newest first; only the newest starts open."""
     out = []
-    for version, date, blocks in releases:
-        out.append('<article class="release">')
-        title = '<a href="%s/tree/%s">%s</a>' % (REPO, html.escape(version), html.escape(version))
-        if date:
-            title += ' <time datetime="%s">%s</time>' % (html.escape(date), html.escape(date))
-        out.append('<h3>%s</h3>' % title)
+    for n, (version, date, blocks) in enumerate(releases):
+        title = '%s: version %s' % (html.escape(date), html.escape(version)) if date else 'Version %s' % html.escape(version)
+        out.append('<details class="version"%s><summary><h3>%s</h3></summary>' % (' open' if n == 0 else '', title))
+        out.append('<p class="version-link"><a href="%s/tree/%s">Source at %s</a></p>'
+                   % (REPO, html.escape(version), html.escape(version)))
         for kind, body in blocks:
             if kind == 'h':
                 out.append('<h4>%s</h4>' % inline(body))
@@ -86,7 +86,7 @@ def render(releases):
                 out.append('<p>%s</p>' % inline(body))
             else:
                 out.append('<ul>%s</ul>' % ''.join('<li>%s</li>' % inline(i) for i in body))
-        out.append('</article>')
+        out.append('</details>')
     return '\n'.join(out)
 
 

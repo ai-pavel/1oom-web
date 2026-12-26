@@ -46,11 +46,14 @@ WEB_LDFLAGS := $(OPT) $(PORTS) \
     -sEXPORTED_RUNTIME_METHODS=callMain,FS \
     -lidbfs.js
 
-WEB_VERSION := $(shell git describe --tags --always 2>/dev/null || echo v1.11.9)-web
+# git describe: v1.11.9-web.2 on a release tag, v1.11.9-web.2-3-gabcdef0 after
+# it. Upstream tags (v1.11.9) get "-web" added so the build says what it is.
+GIT_VERSION := $(shell git describe --tags --always --match 'v*' 2>/dev/null || echo v1.11.9)
+WEB_VERSION := $(if $(findstring -web.,$(GIT_VERSION)),$(GIT_VERSION),$(GIT_VERSION)-web)
 
 .PHONY: web-build web-stage web-check-emcc FORCE
 
-web-build: $(DIST)/1oom.js $(DIST)/index.html $(DIST)/consent.js $(DIST)/$(SOUNDFONT)
+web-build: $(DIST)/1oom.js $(DIST)/index.html $(DIST)/$(SOUNDFONT)
 
 web-check-emcc:
 	@command -v $(EMCC) >/dev/null || { \
@@ -112,12 +115,9 @@ $(DIST)/1oom.js: $(WEB_OBJS)
 	@echo "  LINK  $@"
 	@$(EMCC) $(WEB_OBJS) -o $@ $(WEB_LDFLAGS)
 
-$(DIST)/index.html: web/index.html
+# The launcher shows the version; version.inc changes only with it.
+$(DIST)/index.html: web/index.html $(STAGE)/version.inc
 	@mkdir -p $(@D)
-	cp $< $@
-
-$(DIST)/consent.js: web/consent.js
-	@mkdir -p $(@D)
-	cp $< $@
+	sed 's/@VERSION@/$(WEB_VERSION)/g' $< > $@
 
 -include $(WEB_OBJS:.o=.d)

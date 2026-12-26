@@ -69,7 +69,6 @@ site: build
 	@mkdir -p $(SITE)/play
 	cp -R site/. $(SITE)/
 	python3 web/changelog.py CHANGELOG.md site/index.html > $(SITE)/index.html
-	cp web/consent.js $(SITE)/
 	cp -R $(DIST)/. $(SITE)/play/
 	@echo "site: $(SITE)/ ($$(du -sh $(SITE) | cut -f1))"
 

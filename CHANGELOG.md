@@ -6,6 +6,13 @@ in [CHANGES](CHANGES).
 
 ## [Unreleased]
 
+### Added
+
+- Saves in the launcher: download all of them as a ZIP, to keep a copy or
+  move them to another browser, and import that ZIP or `1oom_save*.bin`
+  files. Saves already there are replaced only after you confirm.
+- The launcher shows the build version.
+
 ## [v1.11.9-web.2] - 2026-12-26
 
 ### Added
