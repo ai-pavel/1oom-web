@@ -64,6 +64,16 @@ section is filled in from the released versions in `CHANGELOG.md` by
 - The launcher footer shows the build version: `git describe` (tags), the
   same string the game shows, put into `index.html` at build time. The
   Pages workflow fetches the full history so the tags are there.
+- Offline and install: `web/sw.js` caches the launcher, `1oom.js`,
+  `1oom.wasm`, the soundfont, `manifest.webmanifest` and `web/icons/`. Its
+  cache is named after the version and a hash of those files (put in by
+  the build), so each build gets a new one. A new worker waits; the launcher
+  tells it to take over and reloads, but not while a game runs.
+- The launcher loads `1oom.wasm` itself (`Module.instantiateWasm`) and the
+  soundfont, for a progress bar; the build puts their sizes in the page.
+- It asks for persistent storage (`navigator.storage.persist()`), warns
+  before the tab closes during a game, and suspends SDL's AudioContext
+  while the tab is hidden.
 - The LBX files, saves and config live in IndexedDB (IDBFS mounted at `/moo`),
   synced every 5 seconds and when the tab is hidden.
 - The command line is `-data /moo/data -user /moo/user -nosfxinitpar

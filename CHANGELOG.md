@@ -6,6 +6,20 @@ in [CHANGES](CHANGES).
 
 ## [Unreleased]
 
+## [v1.11.9-web.4] - 2026-12-27
+
+### Added
+
+- Works offline and can be installed as an app: the game's files are kept
+  by a service worker, so it starts at once after the first visit. A new
+  version is picked up in the launcher, never during a game.
+- A progress bar while the game and the music download.
+- The launcher asks the browser to keep the game files and saves, and says
+  whether it agreed.
+- Closing or reloading the tab during a game asks first; the sound pauses
+  while that dialog is open.
+- The sound pauses while the tab is hidden.
+
 ## [v1.11.9-web.3] - 2026-12-27
 
 ### Added
@@ -61,7 +75,8 @@ First release, built on 1oom v1.11.9.
   Borderless and Fullscreen, and the Alt+Enter, Alt+[ and Alt+] window
   hotkeys.
 
-[Unreleased]: https://github.com/ai-pavel/1oom-web/compare/v1.11.9-web.3...master
+[Unreleased]: https://github.com/ai-pavel/1oom-web/compare/v1.11.9-web.4...master
+[v1.11.9-web.4]: https://github.com/ai-pavel/1oom-web/compare/v1.11.9-web.3...v1.11.9-web.4
 [v1.11.9-web.3]: https://github.com/ai-pavel/1oom-web/compare/v1.11.9-web.2...v1.11.9-web.3
 [v1.11.9-web.2]: https://github.com/ai-pavel/1oom-web/compare/v1.11.9-web.1...v1.11.9-web.2
 [v1.11.9-web.1]: https://github.com/ai-pavel/1oom-web/tree/v1.11.9-web.1

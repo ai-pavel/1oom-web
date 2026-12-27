@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>1oom-web</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#000000">
 <style>
   html, body { margin: 0; height: 100%; background: #000; color: #ccc;
     font: 15px/1.5 system-ui, sans-serif; }
@@ -55,6 +59,9 @@
   h2 { color: #ddd; font-size: 1.05em; font-weight: 600; margin: 1.4em 0 .3em; }
   #saves-info { margin: .2em 0; }
   .foot { margin-top: 2em; }
+  #loading { margin: .6em 0; }
+  #loading progress { width: 100%; height: .5em; accent-color: #9cf; }
+  #loading-text { color: #888; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -80,7 +87,11 @@
     <button id="forget" class="secondary">Forget game files</button>
   </div>
 
-  <p id="status">Loading…</p>
+  <div id="loading">
+    <progress id="loading-bar" max="1" value="0"></progress>
+    <div id="loading-text">Loading…</div>
+  </div>
+  <p id="status"></p>
 
   <div id="saves" class="hidden">
     <h2>Saves</h2>
@@ -121,7 +132,7 @@
   </details>
 
   <p class="sub foot">Music uses the TimGM6mb soundfont by Tim Brechbill (GPL-2.0).<br>
-    Saves and settings are kept in this browser.<br>
+    Saves and settings are kept in this browser<span id="storage"></span>.<br>
     Version <a href="https://github.com/ai-pavel/1oom-web/blob/master/CHANGELOG.md">@VERSION@</a></p>
 </div>
 
@@ -134,11 +145,115 @@ const ROOT = '/moo', DATA = ROOT + '/data', USER = ROOT + '/user';
 const REQUIRED = ['STARMAP.LBX', 'V11.LBX', 'FONTS.LBX'];
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('status').textContent = t; };
+/* ---- download progress -------------------------------------------------- */
+
+/* Sizes from the build, so the bar works whatever the server compresses. */
+const SIZES = { wasm: @WASM_BYTES@, sf2: @SF2_BYTES@ };
+const loaded = { wasm: 0, sf2: 0 };
+function showProgress() {
+  const total = SIZES.wasm + SIZES.sf2;
+  const got = Math.min(total, loaded.wasm + loaded.sf2);
+  const mb = (n) => (n / 1048576).toFixed(1);
+  $('loading-bar').value = got / total;
+  $('loading-text').textContent = got >= total ? '' : `Loading… ${mb(got)} of ${mb(total)} MB`;
+  if (got >= total) $('loading').classList.add('hidden');
+}
+async function fetchWithProgress(url, key) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  if (!r.body) { const b = await r.arrayBuffer(); loaded[key] = SIZES[key]; showProgress(); return b; }
+  const reader = r.body.getReader(), parts = [];
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    loaded[key] += value.length;
+    showProgress();
+  }
+  loaded[key] = SIZES[key];
+  showProgress();
+  return new Blob(parts).arrayBuffer();
+}
+
 // General MIDI soundfont for the music; the game picks it up from /sf when
 // it starts the next tune, so the download does not hold up the start.
-const soundfont = fetch('TimGM6mb.sf2')
-  .then((r) => r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status)))
-  .catch((e) => { console.warn('no music: soundfont download failed:', e); return null; });
+const soundfont = fetchWithProgress('TimGM6mb.sf2', 'sf2')
+  .catch((e) => {
+    console.warn('no music: soundfont download failed:', e);
+    loaded.sf2 = SIZES.sf2;
+    showProgress();
+    return null;
+  });
+
+/* ---- storage, closing the tab, sound in the background --------------- */
+
+let running = false;
+
+/* Ask the browser to keep the game files and saves (IndexedDB) instead of
+   clearing them when space runs low; granted or not, say which. Called on
+   load (to show the state) and on clicks (Firefox asks the user then). */
+async function keepStorage(ask) {
+  if (!navigator.storage || !navigator.storage.persisted) return;
+  let kept = await navigator.storage.persisted();
+  if (!kept && ask) kept = await navigator.storage.persist().catch(() => false);
+  $('storage').textContent = kept ? ' and the browser keeps them'
+    : ', but the browser may clear them when space runs low: download your saves to keep a copy';
+}
+
+/* SDL makes its own AudioContext: note each one, to pause the sound while
+   the tab is hidden and go on where it was when it is shown again. */
+const audioContexts = [];
+if (window.AudioContext) {
+  window.AudioContext = class extends window.AudioContext {
+    constructor(...a) { super(...a); audioContexts.push(this); }
+  };
+}
+/* Each reason to pause (hidden tab, the leave-page dialog) keeps its own
+   set, so one ending does not resume what the other paused. */
+function pauseAudio(set) {
+  for (const ctx of audioContexts) {
+    if (ctx.state === 'running') { set.add(ctx); ctx.suspend(); }
+  }
+}
+function resumeAudio(set) {
+  for (const ctx of set) ctx.resume();
+  set.clear();
+}
+const hiddenAudio = new Set(), dialogAudio = new Set();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseAudio(hiddenAudio); else resumeAudio(hiddenAudio);
+});
+
+/* A key like Ctrl+W, Cmd+Q or F5 in the game would close or reload the tab,
+   so ask first. The dialog blocks the page, SDL's sound included, which
+   would repeat its last buffer: pause it, and resume once the dialog is
+   gone and the page stayed (the timer only runs then). */
+addEventListener('beforeunload', (e) => {
+  if (!running) return;
+  e.preventDefault();
+  e.returnValue = '';
+  pauseAudio(dialogAudio);
+  setTimeout(() => resumeAudio(dialogAudio), 0);
+});
+
+/* ---- offline (service worker) ----------------------------------------- */
+
+/* sw.js keeps the game's files. A new version waits; the launcher lets it
+   take over and reloads, but never while a game is running. */
+let importing = false;
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    const update = () => { if (reg.waiting && !running) reg.waiting.postMessage('skipWaiting'); };
+    update();
+    reg.addEventListener('updatefound', () => {
+      reg.installing?.addEventListener('statechange', update);
+    });
+  }).catch((e) => console.warn('service worker:', e));
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !running && !importing) location.reload();
+  });
+}
 
 /* ---- launcher options --------------------------------------------------- */
 
@@ -265,6 +380,12 @@ const baseName = (path) => path.split(/[\\/]/).pop();
 const isLbx = (path) => /\.lbx$/i.test(path) && !/(^|\/)__MACOSX\//.test(path);
 
 async function importFiles(list) {
+  importing = true;
+  keepStorage(true);
+  try { await importFilesDo(list); } finally { importing = false; }
+}
+
+async function importFilesDo(list) {
   const out = new Map();  /* LBX name -> data; first one wins */
   try {
     for (const f of list) {
@@ -394,6 +515,12 @@ function downloadSaves() {
 }
 
 async function importSaves(list) {
+  importing = true;
+  keepStorage(true);
+  try { await importSavesDo(list); } finally { importing = false; }
+}
+
+async function importSavesDo(list) {
   const out = new Map();  /* save file name -> data */
   let skipped = 0;
   const take = (path, data) => {
@@ -446,6 +573,8 @@ async function forget() {
 /* ---- start -------------------------------------------------------------- */
 
 function play() {
+  running = true;
+  keepStorage(true);
   localStorage.setItem(DISPLAY_KEY, $('display').value);
   const size = applyDisplay();
   const opts = gameOptionArgs(Number(size[1]));
@@ -469,6 +598,13 @@ function play() {
 
 var Module = {
   canvas: $('canvas'),
+  instantiateWasm: (imports, done) => {
+    fetchWithProgress('1oom.wasm', 'wasm')
+      .then((buf) => WebAssembly.instantiate(buf, imports))
+      .then((r) => done(r.instance, r.module))
+      .catch((e) => { console.error(e); status('The game failed to load: ' + e.message); });
+    return {};
+  },
   print: (t) => console.log(t),
   printErr: (t) => console.warn(t),
   onRuntimeInitialized: async () => {
@@ -480,12 +616,14 @@ var Module = {
     }
     refresh();
     refreshSaves();
+    keepStorage(false);
     FS.mkdir('/sf');
     soundfont.then((buf) => {
       if (buf) FS.writeFile('/sf/default.sf2', new Uint8Array(buf));
     });
   },
   onExit: () => {
+    running = false;
     sync(false).finally(() => location.reload());
   },
 };

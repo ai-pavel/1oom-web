@@ -53,7 +53,10 @@ WEB_VERSION := $(if $(findstring -web.,$(GIT_VERSION)),$(GIT_VERSION),$(GIT_VERS
 
 .PHONY: web-build web-stage web-check-emcc FORCE
 
-web-build: $(DIST)/1oom.js $(DIST)/index.html $(DIST)/$(SOUNDFONT)
+WEB_ICONS := $(addprefix $(DIST)/icons/,icon.svg icon-192.png icon-512.png)
+
+web-build: $(DIST)/1oom.js $(DIST)/index.html $(DIST)/$(SOUNDFONT) \
+    $(DIST)/manifest.webmanifest $(WEB_ICONS) $(DIST)/sw.js
 
 web-check-emcc:
 	@command -v $(EMCC) >/dev/null || { \
@@ -115,9 +118,29 @@ $(DIST)/1oom.js: $(WEB_OBJS)
 	@echo "  LINK  $@"
 	@$(EMCC) $(WEB_OBJS) -o $@ $(WEB_LDFLAGS)
 
-# The launcher shows the version; version.inc changes only with it.
-$(DIST)/index.html: web/index.html $(STAGE)/version.inc
+# The launcher shows the version (version.inc changes only with it) and
+# knows the download sizes, for its progress bar.
+$(DIST)/index.html: web/index.html $(STAGE)/version.inc $(DIST)/1oom.js $(DIST)/$(SOUNDFONT)
 	@mkdir -p $(@D)
-	sed 's/@VERSION@/$(WEB_VERSION)/g' $< > $@
+	sed -e 's/@VERSION@/$(WEB_VERSION)/g' \
+	    -e "s/@WASM_BYTES@/$$(wc -c < $(DIST)/1oom.wasm | tr -d ' ')/" \
+	    -e "s/@SF2_BYTES@/$$(wc -c < $(DIST)/$(SOUNDFONT) | tr -d ' ')/" $< > $@
+
+$(DIST)/manifest.webmanifest: web/manifest.webmanifest
+	@mkdir -p $(@D)
+	cp $< $@
+
+$(DIST)/icons/%: web/icons/%
+	@mkdir -p $(@D)
+	cp $< $@
+
+# The service worker's cache is named after the version and a hash of the
+# files it keeps, so every build that changes them gets a fresh cache.
+SW_FILES := $(DIST)/index.html $(DIST)/1oom.js $(DIST)/$(SOUNDFONT) \
+    $(DIST)/manifest.webmanifest $(WEB_ICONS)
+$(DIST)/sw.js: web/sw.js $(SW_FILES)
+	@mkdir -p $(@D)
+	sed -e 's/@VERSION@/$(WEB_VERSION)/g' \
+	    -e "s/@BUILD_ID@/$$(cat $(SW_FILES) $(DIST)/1oom.wasm | shasum -a 256 | cut -c1-12)/" $< > $@
 
 -include $(WEB_OBJS:.o=.d)
