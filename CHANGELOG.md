@@ -6,12 +6,19 @@ in [CHANGES](CHANGES).
 
 ## [Unreleased]
 
+## [v1.11.9-web.3] - 2026-12-27
+
 ### Added
 
 - Saves in the launcher: download all of them as a ZIP, to keep a copy or
   move them to another browser, and import that ZIP or `1oom_save*.bin`
   files. Saves already there are replaced only after you confirm.
 - The launcher shows the build version.
+
+### Changed
+
+- The changelog on the site is one block: the latest version open, the
+  others collapsed.
 
 ## [v1.11.9-web.2] - 2026-12-26
 
@@ -54,6 +61,7 @@ First release, built on 1oom v1.11.9.
   Borderless and Fullscreen, and the Alt+Enter, Alt+[ and Alt+] window
   hotkeys.
 
-[Unreleased]: https://github.com/ai-pavel/1oom-web/compare/v1.11.9-web.2...master
+[Unreleased]: https://github.com/ai-pavel/1oom-web/compare/v1.11.9-web.3...master
+[v1.11.9-web.3]: https://github.com/ai-pavel/1oom-web/compare/v1.11.9-web.2...v1.11.9-web.3
 [v1.11.9-web.2]: https://github.com/ai-pavel/1oom-web/compare/v1.11.9-web.1...v1.11.9-web.2
 [v1.11.9-web.1]: https://github.com/ai-pavel/1oom-web/tree/v1.11.9-web.1
