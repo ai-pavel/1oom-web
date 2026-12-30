@@ -185,8 +185,9 @@ mount(document.querySelector('#app')!, {
     )
     let [w, h] = current.resolution
     if (current.settings.display !== 'stretch') {
-      w = Math.min(w, Math.floor((h * 4) / 3))
-      h = Math.min(h, Math.floor((w * 3) / 4))
+      const unit = Math.max(1, Math.floor(Math.min(w / 4, h / 3)))
+      w = unit * 4
+      h = unit * 3
     }
     const scale = Math.max(
       1,
@@ -199,7 +200,7 @@ mount(document.querySelector('#app')!, {
     current.signal.addEventListener('abort', () => clearInterval(timer), {
       once: true,
     })
-    engine.callMain([
+    const args = [
       '-data',
       data,
       '-user',
@@ -214,7 +215,20 @@ mount(document.querySelector('#app')!, {
       String(scale),
       current.settings.skipintro ? '-skipintro' : '-noskipintro',
       ...new URLSearchParams(location.search).getAll('arg'),
-    ])
+    ]
+    // SDL's resizable window reads the CSS box during startup. The launcher
+    // keeps #game at display:none until start() returns, yielding a 0x0 box.
+    const parent = canvas.parentElement!
+    const next = canvas.nextSibling
+    const style = canvas.style.cssText
+    canvas.style.cssText = `position:fixed;visibility:hidden;width:${w}px;height:${h}px`
+    document.body.append(canvas)
+    try {
+      engine.callMain(args)
+    } finally {
+      parent.insertBefore(canvas, next)
+      canvas.style.cssText = style
+    }
     window.addEventListener(
       'beforeunload',
       () => {

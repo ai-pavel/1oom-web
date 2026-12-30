@@ -80,6 +80,10 @@ try {
 
   step('start game, skip intro');
   await page.click('#play');
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#canvas');
+    return canvas.width && canvas.height && canvas.clientWidth && canvas.clientHeight;
+  }, null, { timeout: 10000 });
   await page.waitForTimeout(4000);
   for (let i = 0; i < 2; i++) {
     await page.keyboard.press('Escape');
