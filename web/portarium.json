@@ -3,7 +3,7 @@
   "year": 1993,
   "genre": "4X strategy",
   "engine": "1oom",
-  "launcher": "play/",
+  "launcher": "./",
   "game_files": "Master of Orion 1.3 · LBX files",
   "screenshot": "1oom.png",
   "screenshot_alt": "Choosing a race in Master of Orion",

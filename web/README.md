@@ -10,14 +10,14 @@ Install Node.js 22+ and Emscripten. The first build clones Portarium Web Launche
 from main. Set `LAUNCHER_DIR` to use a local checkout with dependencies installed.
 
     brew install emscripten        # or use emsdk
-    make                           # build into out/dist/launcher/
+    make                           # build into out/dist/web/
     make run                       # build, serve on :8765 and open the browser
 
 Then choose the folder holding your Master of Orion v1.3 `*.LBX` files.
 
 | Command | What it does |
 |---|---|
-| `make` | incremental build into `out/dist/launcher/` |
+| `make` | incremental build into `out/dist/web/` |
 | `make serve` | serve the build on http://127.0.0.1:8765/ (`PORT=` to change) |
 | `make run` | `serve` and open the browser |
 | `make test GAME_DIR=<LBX dir>` | headless Chrome smoke test: new game, six turns, saves survive a reload (`SHOTS=<dir>` keeps screenshots) |
@@ -26,7 +26,7 @@ Then choose the folder holding your Master of Orion v1.3 `*.LBX` files.
 | `make web-test GAME_DIR=<LBX dir>` | alias for `make test` |
 | `make web-dist` | build the complete Pages site in `out/dist/web/` |
 | `make web-clean` | clean the build and Portarium output |
-| `make site` / `make site-serve` | the GitHub Pages site into `build-web/site/` / and serve it |
+| `make site` / `make site-serve` | aliases for `make web-dist` and `make serve` |
 | `make rebuild` / `make clean` | clean build / remove `build-web/` |
 | `make native`, `make native-<target>` | the autotools build, after `./configure` |
 
@@ -35,11 +35,10 @@ that `./configure` generates; the build rules are in `web/web.mk`.
 
 ## Site
 
-`site/` holds the landing page for GitHub Pages (screenshots, downloads).
-`make site` puts it together with the game, which goes under `play/`, into
-`build-web/site/`; `make site-serve` serves it locally. Its Changelog
-section is filled in from the released versions in `CHANGELOG.md` by
-`web/changelog.py`.
+The site opens the Portarium launcher at its root. Old `play/` links redirect
+to the same launcher. The browser still stores installations and saves in
+the original `/moo` database on the same origin.
+
 `.github/workflows/pages.yml` calls the shared Portarium workflow on the default
 branch (`master`). It runs `make web-dist` and publishes the site with
 social metadata and a root `build.json`. The port version uses `web-v*` tags

@@ -2,13 +2,12 @@
 ========
 
 <p align="center">
-  <strong><a href="https://ai-pavel.github.io/1oom-web/play/">Play in your browser</a></strong> ·
-  <a href="https://ai-pavel.github.io/1oom-web/">Site</a> ·
+  <strong><a href="https://ai-pavel.github.io/1oom-web/">Play in your browser</a></strong> ·
   <a href="web/README.md">Web build notes</a>
 </p>
 
 <p align="center">
-  <a href="https://ai-pavel.github.io/1oom-web/play/"><img src="assets/social-preview.png" alt="The Master of Orion race selection screen in a browser window beside the Portarium logo." width="800"></a><br>
+  <a href="https://ai-pavel.github.io/1oom-web/"><img src="assets/social-preview.png" alt="The Master of Orion race selection screen in a browser window beside the Portarium logo." width="800"></a><br>
   <sub>1993 · 4X strategy · 1oom · Master of Orion 1.3 · LBX files</sub>
 </p>
 
@@ -26,7 +25,7 @@ What the web version adds:
 
 Building it needs Node.js 22+ and Emscripten (`brew install emscripten` or emsdk):
 
-    make            # build into out/dist/launcher/
+    make            # build into out/dist/web/
     make run        # serve it on http://127.0.0.1:8765/ and open the browser
     make help       # all targets
 

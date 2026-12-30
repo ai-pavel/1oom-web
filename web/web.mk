@@ -10,7 +10,7 @@ OPT      ?= -O2
 BUILD    ?= build-web
 STAGE    := $(BUILD)/stage/src
 OBJDIR   := $(BUILD)/obj
-DIST     := out/dist/launcher
+DIST     := out/dist/web
 ENGINE   := $(BUILD)/engine
 
 WEB_SRCS := \
@@ -76,6 +76,7 @@ endif
 
 web-build: $(ENGINE)/engine.mjs $(ENGINE)/$(SOUNDFONT) web-launcher
 	"$$(command -v node)" $(LAUNCHER_DIR)/tools/build-port.mjs $(ENGINE) $(DIST) engine.mjs engine.wasm $(SOUNDFONT)
+	cp -R web/play $(DIST)/
 
 web-check-emcc:
 	@command -v $(EMCC) >/dev/null || { \

@@ -21,7 +21,6 @@ web: build
 web-serve: serve
 web-test: test
 web-clean: clean
-	@rm -rf out/dist/web
 
 help:
 	@echo "Portarium: make web, web-serve, web-test, web-clean, web-dist (out/dist/web/)"
@@ -32,8 +31,8 @@ help:
 	@echo "  make run        build, serve and open the browser"
 	@echo "  make test       browser smoke test (GAME_DIR=<dir with *.LBX>)"
 	@echo "  make dist       zip the build into $(BUILD)/1oom-web.zip"
-	@echo "  make site       the GitHub Pages site into $(BUILD)/site/ (game in play/)"
-	@echo "  make site-serve build the site and serve it on http://127.0.0.1:$(PORT)/"
+	@echo "  make site       alias for make web-dist"
+	@echo "  make site-serve alias for make serve"
 	@echo "  make rebuild    clean build"
 	@echo "  make clean      remove $(BUILD)/"
 	@echo "  make native     native autotools build (after ./configure)"
@@ -69,21 +68,8 @@ dist: build
 	cd $(DIST) && zip -q -r "$(abspath $(BUILD))/1oom-web.zip" .
 	@echo "packed: $(BUILD)/1oom-web.zip"
 
-# The GitHub Pages site: the landing page from site/, the game under play/.
-SITE := $(BUILD)/site
-
-web-dist: SITE := out/dist/web
 site web-dist: build
-	@rm -rf $(SITE)
-	@mkdir -p $(SITE)/play
-	cp -R site/. $(SITE)/
-	python3 web/changelog.py CHANGELOG.md site/index.html > $(SITE)/index.html
-	cp -R $(DIST)/. $(SITE)/play/
-	@echo "$@: $(SITE)/ ($$(du -sh $(SITE) | cut -f1))"
-
-site-serve: site
-	@echo "serving http://127.0.0.1:$(PORT)/  (Ctrl-C to stop)"
-	@python3 -m http.server --bind 127.0.0.1 --directory $(SITE) $(PORT)
+site-serve: serve
 
 clean:
 	rm -rf $(BUILD) $(DIST)

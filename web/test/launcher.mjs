@@ -14,7 +14,9 @@ try {
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.addInitScript(() => localStorage.setItem('1oom-web.smzoom', '2'))
-  await page.goto(process.env.SITE || 'http://127.0.0.1:8213/play/')
+  const site = process.env.SITE || 'http://127.0.0.1:8213/'
+  await page.goto(site)
+  await expect(page).toHaveURL(site)
   await expect(page).toHaveTitle('Master of Orion — Portarium')
   await expect(page.locator('#home')).toHaveJSProperty('inert', false, {
     timeout: 30000,
@@ -49,6 +51,9 @@ try {
     })
   await expect(page.locator('#saved')).toContainText('1oom_save8.bin')
   await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+  await page.goto(new URL('play/?legacy=1#launcher', site).href)
+  await expect(page).toHaveURL(site + '?legacy=1#launcher')
+  await expect(page.locator('#play')).toBeEnabled()
   await page.context().setOffline(true)
   await page.reload()
   await expect(page.locator('#play')).toBeEnabled()
