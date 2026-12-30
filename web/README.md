@@ -6,15 +6,18 @@ from a few `FEATURE_WEB_LAUNCHER` guards (see below).
 
 ## Build
 
+Install Node.js 22+ and Emscripten. The first build clones Portarium Web Launcher
+from main. Set `LAUNCHER_DIR` to use a local checkout with dependencies installed.
+
     brew install emscripten        # or use emsdk
-    make                           # build into build-web/dist/
+    make                           # build into out/dist/launcher/
     make run                       # build, serve on :8765 and open the browser
 
 Then choose the folder holding your Master of Orion v1.3 `*.LBX` files.
 
 | Command | What it does |
 |---|---|
-| `make` | incremental build into `build-web/dist/` |
+| `make` | incremental build into `out/dist/launcher/` |
 | `make serve` | serve the build on http://127.0.0.1:8765/ (`PORT=` to change) |
 | `make run` | `serve` and open the browser |
 | `make test GAME_DIR=<LBX dir>` | headless Chrome smoke test: new game, six turns, saves survive a reload (`SHOTS=<dir>` keeps screenshots) |
@@ -46,13 +49,8 @@ independently of the game's own `v*` tags.
 
 - `-sASYNCIFY`: the game's blocking loops wait via `SDL_Delay()` in
   `hw_event_handle()`, which Emscripten turns into a yield to the browser.
-- The launcher takes the game folder, LBX files or a ZIP archive (picked or
-  dropped; stored or deflated entries, unpacked with the browser's
-  `DecompressionStream`, folders inside the archive are ignored).
-- Advanced options → Display: fit to window (4:3), stretch to window, or a
-  fixed size from 320×240 up in a frame. The launcher sizes the canvas and
-  passes the same size as `-winw`/`-winh`; the choice is kept in
-  `localStorage`.
+- The shared launcher accepts folders, LBX files and ZIP archives. Resolution
+  controls the available area. Display fits the original 4:3 view or stretches it.
 - Advanced options also hold Starmap zoom and Skip intro
   (`-skipintro`/`-noskipintro`), passed on every start. The starmap zooms
   out (mouse wheel, PgUp/PgDn) from the UI scale down to 1, so Starmap zoom
@@ -64,22 +62,10 @@ independently of the game's own `v*` tags.
   together with Video → Borderless/Fullscreen and the Alt+Enter, Alt+[ and
   Alt+] window hotkeys. This is the only change to `src/`; native builds do
   not define the flag.
-- Saves: the launcher lists them and downloads them as a ZIP (a minimal
-  stored-entry ZIP writer); import takes that ZIP or `1oom_save*.bin` files,
-  checks the `1oomSAVE` header and asks before replacing saves.
-- The launcher footer shows the build version: `git describe` (tags), the
-  same string the game shows, put into `index.html` at build time. The
-  Pages workflow fetches the full history so the tags are there.
-- Offline and install: `web/sw.js` caches the launcher, `1oom.js`,
-  `1oom.wasm`, the soundfont, `manifest.webmanifest` and `web/icons/`. Its
-  cache is named after the version and a hash of those files (put in by
-  the build), so each build gets a new one. A new worker waits; the launcher
-  tells it to take over and reloads, but not while a game runs.
-- The launcher loads `1oom.wasm` itself (`Module.instantiateWasm`) and the
-  soundfont, for a progress bar; the build puts their sizes in the page.
-- It asks for persistent storage (`navigator.storage.persist()`), warns
-  before the tab closes during a game, and suspends SDL's AudioContext
-  while the tab is hidden.
+- The launcher imports native BIN saves and ZIP archives, validates the
+  `1oomSAVE` header and asks before replacing saves. Export creates a ZIP.
+- The Portarium build generates the offline worker, manifest and version.
+  The worker caches the launcher, engine and SoundFont under its own scope.
 - The LBX files, saves and config live in IndexedDB (IDBFS mounted at `/moo`),
   synced every 5 seconds and when the tab is hidden.
 - The command line is `-data /moo/data -user /moo/user -nosfxinitpar
@@ -91,8 +77,7 @@ independently of the game's own `v*` tags.
   hook. Sound effects still go through SDL_mixer.
 - The General MIDI soundfont `TimGM6mb.sf2` (6 MB) is downloaded on the
   first `make`, checked against its SHA-256 and cached in `build-web/cache/`.
-  The page fetches it in the background; a tune that starts before the
-  download finishes stays silent, the next one plays.
+  The launcher loads it before starting the game.
 - `web/config.h` replaces the autotools `config.h`. The sources are mirrored
   into `build-web/stage` before compiling, so an in-tree native build
   (`src/config.h`) cannot leak into the web build.

@@ -24,9 +24,9 @@ What the web version adds:
 - a launcher with ZIP import and options: display mode (fit, stretch or fixed sizes), starmap zoom, skip intro
 - `make` targets for building, serving, testing and publishing it
 
-Building it needs Emscripten (`brew install emscripten` or emsdk):
+Building it needs Node.js 22+ and Emscripten (`brew install emscripten` or emsdk):
 
-    make            # build into build-web/dist/
+    make            # build into out/dist/launcher/
     make run        # serve it on http://127.0.0.1:8765/ and open the browser
     make help       # all targets
 

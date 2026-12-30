@@ -10,7 +10,8 @@ OPT      ?= -O2
 BUILD    ?= build-web
 STAGE    := $(BUILD)/stage/src
 OBJDIR   := $(BUILD)/obj
-DIST     := $(BUILD)/dist
+DIST     := out/dist/launcher
+ENGINE   := $(BUILD)/engine
 
 WEB_SRCS := \
     cfg.c gfxaux.c lbx.c lbxfont.c lbxgfx.c lbxpal.c lib.c log.c main.c \
@@ -42,8 +43,8 @@ WEB_CFLAGS := $(OPT) $(PORTS) -MMD -MP \
 WEB_LDFLAGS := $(OPT) $(PORTS) \
     -sASYNCIFY -sASYNCIFY_STACK_SIZE=65536 \
     -sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=64MB -sSTACK_SIZE=1MB \
-    -sINVOKE_RUN=0 -sEXIT_RUNTIME=1 \
-    -sEXPORTED_RUNTIME_METHODS=callMain,FS \
+    -sMODULARIZE -sEXPORT_ES6 -sENVIRONMENT=web -sINVOKE_RUN=0 -sEXIT_RUNTIME=1 \
+    -sEXPORTED_RUNTIME_METHODS=callMain,FS,IDBFS \
     -lidbfs.js
 
 # git describe: v1.11.9-web.2 on a release tag, v1.11.9-web.2-3-gabcdef0 after
@@ -53,10 +54,28 @@ WEB_VERSION := $(if $(findstring -web.,$(GIT_VERSION)),$(GIT_VERSION),$(GIT_VERS
 
 .PHONY: web-build web-stage web-check-emcc FORCE
 
-WEB_ICONS := $(addprefix $(DIST)/icons/,icon.svg icon-192.png icon-512.png)
+LAUNCHER_DIR ?= out/web-launcher
+LAUNCHER_REF ?= main
+ifeq ($(LAUNCHER_DIR),out/web-launcher)
+$(LAUNCHER_DIR)/package.json:
+	git clone --depth 1 --branch $(LAUNCHER_REF) https://github.com/portarium/web-launcher.git $(LAUNCHER_DIR)
 
-web-build: $(DIST)/1oom.js $(DIST)/index.html $(DIST)/$(SOUNDFONT) \
-    $(DIST)/manifest.webmanifest $(WEB_ICONS) $(DIST)/sw.js
+$(LAUNCHER_DIR)/package-lock.json: $(LAUNCHER_DIR)/package.json
+	@test -f $@
+
+web-launcher: $(LAUNCHER_DIR)/node_modules/.portarium-ready
+$(LAUNCHER_DIR)/node_modules/.portarium-ready: $(LAUNCHER_DIR)/package.json $(LAUNCHER_DIR)/package-lock.json
+	npm ci --prefix $(LAUNCHER_DIR) --no-audit --no-fund
+	touch $@
+else
+web-launcher:
+	@test -d $(LAUNCHER_DIR)/node_modules || (echo "Run npm ci in $(LAUNCHER_DIR)"; exit 1)
+endif
+.PHONY: web-launcher
+
+
+web-build: $(ENGINE)/engine.mjs $(ENGINE)/$(SOUNDFONT) web-launcher
+	"$$(command -v node)" $(LAUNCHER_DIR)/tools/build-port.mjs $(ENGINE) $(DIST) engine.mjs engine.wasm $(SOUNDFONT)
 
 web-check-emcc:
 	@command -v $(EMCC) >/dev/null || { \
@@ -109,38 +128,13 @@ $(BUILD)/cache/$(SOUNDFONT):
 	  || { echo "$(SOUNDFONT): checksum mismatch"; rm -f $@.tmp; exit 1; }
 	@mv $@.tmp $@
 
-$(DIST)/$(SOUNDFONT): $(BUILD)/cache/$(SOUNDFONT)
+$(ENGINE)/$(SOUNDFONT): $(BUILD)/cache/$(SOUNDFONT)
 	@mkdir -p $(@D)
 	cp $< $@
 
-$(DIST)/1oom.js: $(WEB_OBJS)
+$(ENGINE)/engine.mjs: $(WEB_OBJS) web/web.mk
 	@mkdir -p $(@D)
 	@echo "  LINK  $@"
 	@$(EMCC) $(WEB_OBJS) -o $@ $(WEB_LDFLAGS)
-
-# The launcher shows the version (version.inc changes only with it) and
-# knows the download sizes, for its progress bar.
-$(DIST)/index.html: web/index.html $(STAGE)/version.inc $(DIST)/1oom.js $(DIST)/$(SOUNDFONT)
-	@mkdir -p $(@D)
-	sed -e 's/@VERSION@/$(WEB_VERSION)/g' \
-	    -e "s/@WASM_BYTES@/$$(wc -c < $(DIST)/1oom.wasm | tr -d ' ')/" \
-	    -e "s/@SF2_BYTES@/$$(wc -c < $(DIST)/$(SOUNDFONT) | tr -d ' ')/" $< > $@
-
-$(DIST)/manifest.webmanifest: web/manifest.webmanifest
-	@mkdir -p $(@D)
-	cp $< $@
-
-$(DIST)/icons/%: web/icons/%
-	@mkdir -p $(@D)
-	cp $< $@
-
-# The service worker's cache is named after the version and a hash of the
-# files it keeps, so every build that changes them gets a fresh cache.
-SW_FILES := $(DIST)/index.html $(DIST)/1oom.js $(DIST)/$(SOUNDFONT) \
-    $(DIST)/manifest.webmanifest $(WEB_ICONS)
-$(DIST)/sw.js: web/sw.js $(SW_FILES)
-	@mkdir -p $(@D)
-	sed -e 's/@VERSION@/$(WEB_VERSION)/g' \
-	    -e "s/@BUILD_ID@/$$(cat $(SW_FILES) $(DIST)/1oom.wasm | shasum -a 256 | cut -c1-12)/" $< > $@
 
 -include $(WEB_OBJS:.o=.d)

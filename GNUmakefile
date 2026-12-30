@@ -66,7 +66,7 @@ test: build web/node_modules
 
 dist: build
 	@rm -f $(BUILD)/1oom-web.zip
-	cd $(DIST) && zip -q -r ../1oom-web.zip .
+	cd $(DIST) && zip -q -r "$(abspath $(BUILD))/1oom-web.zip" .
 	@echo "packed: $(BUILD)/1oom-web.zip"
 
 # The GitHub Pages site: the landing page from site/, the game under play/.
@@ -86,7 +86,7 @@ site-serve: site
 	@python3 -m http.server --bind 127.0.0.1 --directory $(SITE) $(PORT)
 
 clean:
-	rm -rf $(BUILD)
+	rm -rf $(BUILD) $(DIST)
 
 native:
 	@test -f Makefile || { echo "run ./configure first (see COMPILING)"; exit 1; }

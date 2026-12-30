@@ -19,7 +19,7 @@ if (!lbx.length) {
 }
 if (shots) fs.mkdirSync(shots, { recursive: true });
 
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs':'text/javascript', '.css':'text/css', '.wasm': 'application/wasm' };
 const server = http.createServer((req, res) => {
   const name = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const root = path.resolve(dist);
@@ -74,8 +74,9 @@ try {
 
   step('load page, import LBX files');
   await page.goto(url);
-  await page.setInputFiles('#pick-files', lbx);
-  await page.waitForSelector('#have-files:not(.hidden)', { timeout: 30000 });
+  await page.waitForSelector('#home:not([inert])');
+  await page.locator('#drop input').first().setInputFiles(lbx);
+  await page.waitForSelector('#play:enabled', { timeout: 30000 });
 
   step('start game, skip intro');
   await page.click('#play');
@@ -124,16 +125,12 @@ try {
   for (let i = 0; i < 6; i++) await click(`turn-${i}`, 286, 188, 4000);
 
   step('check saves persist across reload');
-  const saved = await page.evaluate(() => new Promise((ok) =>
-    FS.syncfs(false, () => ok(FS.readdir('/moo/user').filter((n) => n.endsWith('.bin'))))));
-  const page2 = await ctx.newPage();
-  await page2.goto(url);
-  await page2.waitForSelector('#have-files:not(.hidden)', { timeout: 15000 });
-  const reloaded = await page2.evaluate(() =>
-    FS.readdir('/moo/user').filter((n) => n.endsWith('.bin')));
-
-  if (!saved.includes('1oom_save8.bin')) errors.push(`no turn autosave, got ${saved}`);
-  if (saved.some((n) => !reloaded.includes(n))) errors.push(`saves lost on reload: ${saved} -> ${reloaded}`);
+  await page.keyboard.press('Shift+Tab');
+  page.on('dialog', dialog => dialog.accept());
+  await Promise.all([page.waitForEvent('load'), page.click('#exit')]);
+  await page.waitForSelector('#play:enabled', {timeout:30000});
+  await page.click('#saves summary');
+  await page.getByText(/1oom_save8\.bin/i).first().waitFor({timeout:15000});
 } finally {
   await browser.close();
   server.close();
