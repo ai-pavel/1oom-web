@@ -158,21 +158,7 @@ mount(document.querySelector('#app')!, {
     version: PORT_BUILD.version,
     source: PORT_BUILD.source,
   },
-  artwork(art) {
-    const image = new Image()
-    image.onload = () => {
-      art.width = 960
-      art.height = 328
-      const ctx = art.getContext('2d')!
-      ctx.drawImage(image, 320, 0, 640, 480)
-      const shade = ctx.createLinearGradient(320, 0, 640, 0)
-      shade.addColorStop(0, '#19182b')
-      shade.addColorStop(1, 'transparent')
-      ctx.fillStyle = shade
-      ctx.fillRect(0, 0, 640, 328)
-    }
-    image.src = cover
-  },
+  artwork: cover,
   async start(current) {
     session = current
     const { engine, fs, flush } = await ready()
