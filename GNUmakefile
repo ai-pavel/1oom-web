@@ -16,7 +16,15 @@ include web/web.mk
 .DEFAULT_GOAL := build
 .PHONY: help build rebuild serve run test dist site site-serve clean native native-%
 
+.PHONY: web web-serve web-test web-clean web-dist
+web: build
+web-serve: serve
+web-test: test
+web-clean: clean
+	@rm -rf out/dist/web
+
 help:
+	@echo "Portarium: make web, web-serve, web-test, web-clean, web-dist (out/dist/web/)"
 	@echo "1oom-web, the browser build (needs emcc: brew install emscripten)"
 	@echo ""
 	@echo "  make            build into $(DIST)/"
@@ -64,13 +72,14 @@ dist: build
 # The GitHub Pages site: the landing page from site/, the game under play/.
 SITE := $(BUILD)/site
 
-site: build
+web-dist: SITE := out/dist/web
+site web-dist: build
 	@rm -rf $(SITE)
 	@mkdir -p $(SITE)/play
 	cp -R site/. $(SITE)/
 	python3 web/changelog.py CHANGELOG.md site/index.html > $(SITE)/index.html
 	cp -R $(DIST)/. $(SITE)/play/
-	@echo "site: $(SITE)/ ($$(du -sh $(SITE) | cut -f1))"
+	@echo "$@: $(SITE)/ ($$(du -sh $(SITE) | cut -f1))"
 
 site-serve: site
 	@echo "serving http://127.0.0.1:$(PORT)/  (Ctrl-C to stop)"

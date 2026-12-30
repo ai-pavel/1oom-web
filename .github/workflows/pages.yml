@@ -1,54 +1,18 @@
-# Builds the web version and publishes the site (landing page + game in
-# play/) to GitHub Pages on every push to master.
 name: Pages
 
 on:
   push:
-    branches: [master]
+    branches: ['**']
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0  # tags, for the version git describe puts in the build
-
-      - uses: mymindstorm/setup-emsdk@v16
-        with:
-          version: 7.0.5
-          actions-cache-folder: emsdk-cache
-
-      # The soundfont comes from SourceForge; keep it between runs.
-      - uses: actions/cache@v6
-        with:
-          path: build-web/cache
-          key: soundfont-c5378b62028c920cb11e4803327983fee2f2cdff5dc89c708e39da417e51c854
-
-      - run: make site
-
-      - uses: actions/configure-pages@v6
-
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: build-web/site
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v5
+  pages:
+    if: github.ref_name == github.event.repository.default_branch
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: portarium/.github/.github/workflows/pages-emscripten.yml@main
+    with:
+      cache-path: build-web/cache
+      cache-key: soundfont-c5378b62028c920cb11e4803327983fee2f2cdff5dc89c708e39da417e51c854

@@ -19,6 +19,10 @@ Then choose the folder holding your Master of Orion v1.3 `*.LBX` files.
 | `make run` | `serve` and open the browser |
 | `make test GAME_DIR=<LBX dir>` | headless Chrome smoke test: new game, six turns, saves survive a reload (`SHOTS=<dir>` keeps screenshots) |
 | `make dist` | zip the build into `build-web/1oom-web.zip` |
+| `make web` / `make web-serve` | aliases for `make` and `make serve` |
+| `make web-test GAME_DIR=<LBX dir>` | alias for `make test` |
+| `make web-dist` | build the complete Pages site in `out/dist/web/` |
+| `make web-clean` | clean the build and Portarium output |
 | `make site` / `make site-serve` | the GitHub Pages site into `build-web/site/` / and serve it |
 | `make rebuild` / `make clean` | clean build / remove `build-web/` |
 | `make native`, `make native-<target>` | the autotools build, after `./configure` |
@@ -33,8 +37,10 @@ that `./configure` generates; the build rules are in `web/web.mk`.
 `build-web/site/`; `make site-serve` serves it locally. Its Changelog
 section is filled in from the released versions in `CHANGELOG.md` by
 `web/changelog.py`.
-`.github/workflows/pages.yml` builds and publishes it on every push to
-`master` (Emscripten 7.0.5 via emsdk).
+`.github/workflows/pages.yml` calls the shared Portarium workflow on the default
+branch (`master`). It runs `make web-dist` and publishes the site with
+social metadata and a root `build.json`. The port version uses `web-v*` tags
+independently of the game's own `v*` tags.
 
 ## How it works
 

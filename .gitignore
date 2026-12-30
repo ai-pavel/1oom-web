@@ -19,3 +19,4 @@ localtest/
 1oom-*.tar*
 1oom-*.zip
 web/node_modules/
+/out/dist/web/
