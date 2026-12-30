@@ -133,7 +133,7 @@
 
   <p class="sub foot">Music uses the TimGM6mb soundfont by Tim Brechbill (GPL-2.0).<br>
     Saves and settings are kept in this browser<span id="storage"></span>.<br>
-    Version <a href="https://github.com/ai-pavel/1oom-web/blob/master/CHANGELOG.md">@VERSION@</a></p>
+    Version <a id="changes">@VERSION@</a></p>
 </div>
 
 <div id="screen"><div class="frame"><div class="frame-inner">
@@ -631,7 +631,10 @@ var Module = {
 fillDisplayOptions();
 loadGameOptions();
 // on the site the game lives in play/, under the landing page
-if (/\/play\/(index\.html)?$/.test(location.pathname)) $('home').classList.remove('hidden');
+if (/\/play\/(index\.html)?$/.test(location.pathname)) {
+  $('home').classList.remove('hidden');
+  $('changes').href = '../#changelog';
+}
 addEventListener('resize', () => {
   if ($('screen').style.display !== 'flex') fillDisplayOptions();
 });

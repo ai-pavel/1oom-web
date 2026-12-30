@@ -2,13 +2,14 @@
 ========
 
 <p align="center">
-  <strong><a href="https://ai-pavel.github.io/1oom-web/">Play in your browser</a></strong> ·
+  <strong><a href="https://ai-pavel.github.io/1oom-web/play/">Play in your browser</a></strong> ·
   <a href="https://ai-pavel.github.io/1oom-web/">Site</a> ·
   <a href="web/README.md">Web build notes</a>
 </p>
 
 <p align="center">
-  <a href="https://ai-pavel.github.io/1oom-web/"><img src="assets/social-preview.png" alt="1oom-web: Master of Orion (1993) in your browser" width="800"></a>
+  <a href="https://ai-pavel.github.io/1oom-web/play/"><img src="assets/social-preview.png" alt="The Master of Orion race selection screen in a browser window beside the Portarium logo." width="800"></a><br>
+  <sub>1993 · 4X strategy · 1oom · Master of Orion 1.3 · LBX files</sub>
 </p>
 
 1oom-web is a fork of [1oom](https://github.com/1oom-fork/1oom) that runs in the browser:
